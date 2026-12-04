@@ -1,15 +1,25 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TI-Process Hub | CERTUS</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
                     colors: {
                         certus: {
                             navy: '#002B49',
@@ -22,295 +32,363 @@
             }
         }
     </script>
+
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
-    <!-- SDK OFICIAL DE FIREBASE (COMPAT DE-ASYNC) -->
+    <!-- SDK Firebase Compat -->
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-</head>
-<body class="bg-gray-50 font-sans text-gray-800 flex flex-col min-h-screen">
 
-    <!-- ================= 0. PANTALLA DE LOGIN CON FIREBASE GOOGLE AUTH ================= -->
-    <div id="login-screen" class="fixed inset-0 z-[100] bg-certus-navy flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-100">
-            <!-- Header del Modal Login -->
-            <div class="bg-gradient-to-r from-certus-navy to-certus-blue p-8 text-center text-white relative">
-                <div class="inline-block bg-certus-cyan text-certus-navy font-black text-2xl px-4 py-1.5 rounded-lg shadow-md mb-3">
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @media print {
+            header, footer, #toast-container, .no-print {
+                display: none !important;
+            }
+            body, main {
+                background: white !important;
+                color: black !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+            }
+            #viewer-card {
+                border: none !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 font-sans text-slate-800 dark:text-slate-100 flex flex-col min-h-screen transition-colors duration-200">
+
+    <!-- ================= TOAST NOTIFICATIONS ================= -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[200] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ================= 0. PANTALLA DE LOGIN ================= -->
+    <div id="login-screen" class="fixed inset-0 z-[100] bg-gradient-to-br from-certus-navy via-[#003b66] to-slate-900 flex items-center justify-center p-4">
+        <div class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl rounded-3xl shadow-2xl max-w-md w-full overflow-hidden border border-white/20 animate-fade-in">
+            <div class="bg-gradient-to-r from-certus-navy to-certus-blue p-8 text-center text-white relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-32 h-32 bg-certus-cyan/20 rounded-full blur-2xl"></div>
+                <div class="inline-block bg-certus-cyan text-certus-navy font-black text-2xl px-4 py-1.5 rounded-xl shadow-lg mb-3 tracking-tight">
                     CERTUS
                 </div>
-                <h1 class="text-xl font-bold">TI-Process Hub</h1>
-                <p class="text-xs text-blue-200 mt-1">Portal Centralizado de Procesos Administrativos TI</p>
+                <h1 class="text-2xl font-extrabold tracking-tight">TI-Process Hub</h1>
+                <p class="text-xs text-blue-100/90 mt-1">Portal Centralizado de Procesos Administrativos TI</p>
             </div>
 
-            <!-- Cuerpo del Login -->
             <div class="p-8 space-y-6 flex flex-col items-center">
-                <div class="text-center space-y-2">
-                    <h2 class="text-lg font-bold text-gray-900">Iniciar Sesión con Gmail</h2>
-                    <p class="text-xs text-gray-500">Autentícate con tu cuenta institucional de Google para acceder al repositorio.</p>
+                <div class="text-center space-y-1.5">
+                    <h2 class="text-lg font-bold text-slate-900 dark:text-white">Bienvenido al Repositorio</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Autentícate con tu cuenta institucional de Google para gestionar y consultar guías operativas.</p>
                 </div>
 
-                <!-- BOTÓN OFICIAL DE INICIO DE SESIÓN CON FIREBASE -->
-                <button id="btn-firebase-login" onclick="loginWithFirebaseGoogle()" class="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-3 px-4 rounded-xl shadow-sm transition duration-200 group">
+                <button id="btn-firebase-login" onclick="loginWithFirebaseGoogle()" class="w-full flex items-center justify-center gap-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold py-3.5 px-4 rounded-xl shadow-sm hover:shadow transition-all duration-200 group">
                     <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
                         <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
                         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
                         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
                     </svg>
-                    <span class="text-sm group-hover:text-gray-900">Iniciar sesión con Google (Firebase)</span>
+                    <span class="text-sm">Iniciar sesión con Google</span>
                 </button>
 
-                <p class="text-[11px] text-center text-gray-400 pt-4 border-t w-full">
-                    Sistema respaldado por Firebase Authentication & Escuela CERTUS.
+                <p class="text-[11px] text-center text-slate-400 pt-4 border-t border-slate-100 dark:border-slate-800 w-full">
+                    Respaldado por Firebase Authentication &bull; Escuela CERTUS
                 </p>
             </div>
         </div>
     </div>
 
-    <!-- ================= CONTENIDO PRINCIPAL DE LA APLICACIÓN ================= -->
+    <!-- ================= CONTENIDO PRINCIPAL ================= -->
     <div id="app-content" class="hidden flex-col min-h-screen">
-        
-        <!-- HEADER / NAVIGATION BAR -->
-        <header class="bg-certus-navy text-white shadow-md sticky top-0 z-50">
+
+        <!-- HEADER -->
+        <header class="bg-certus-navy/95 backdrop-blur-md text-white shadow-lg sticky top-0 z-50 border-b border-white/10">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex items-center justify-between h-16">
-                    
-                    <!-- Logo & Brand -->
+
+                    <!-- Brand -->
                     <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
-                        <div class="bg-certus-cyan text-certus-navy font-black text-xl px-2.5 py-1 rounded shadow">
+                        <div class="bg-certus-cyan text-certus-navy font-black text-lg px-2.5 py-1 rounded-lg shadow">
                             CERTUS
                         </div>
                         <div>
-                            <h1 class="text-lg font-bold leading-tight">TI-Process Hub</h1>
-                            <p class="text-xs text-gray-300">Gestión Operativa de TI</p>
+                            <h1 class="text-base sm:text-lg font-extrabold leading-tight tracking-tight">TI-Process Hub</h1>
+                            <p class="text-[11px] text-blue-200 hidden sm:block">Gestión Operativa de TI</p>
                         </div>
                     </div>
 
-                    <!-- Navigation Tabs (Desktop) -->
-                    <nav class="hidden md:flex space-x-1">
-                        <button id="nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition text-white bg-certus-blue">
+                    <!-- Desktop Nav -->
+                    <nav class="hidden lg:flex items-center space-x-1">
+                        <button id="nav-dashboard" onclick="switchTab('dashboard')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition">
                             <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
                         </button>
-                        <button id="nav-auth" onclick="switchTab('auth')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition text-gray-300 hover:text-white hover:bg-certus-blue/50">
-                            <i data-lucide="user-check" class="w-4 h-4"></i> Autenticación / Rol
+                        <button id="nav-auth" onclick="switchTab('auth')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition">
+                            <i data-lucide="user-check" class="w-4 h-4"></i> Rol
                         </button>
-                        <button id="nav-documents" onclick="switchTab('documents')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition text-gray-300 hover:text-white hover:bg-certus-blue/50">
+                        <button id="nav-documents" onclick="openCreateForm()" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition">
                             <i data-lucide="folder-plus" class="w-4 h-4"></i> Gestor
                         </button>
-                        <button id="nav-search" onclick="switchTab('search')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition text-gray-300 hover:text-white hover:bg-certus-blue/50">
+                        <button id="nav-search" onclick="switchTab('search')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition">
                             <i data-lucide="search" class="w-4 h-4"></i> Búsqueda
                         </button>
-                        <button id="nav-viewer" onclick="switchTab('viewer')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition text-gray-300 hover:text-white hover:bg-certus-blue/50">
+                        <button id="nav-viewer" onclick="switchTab('viewer')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition">
                             <i data-lucide="file-text" class="w-4 h-4"></i> Lector
                         </button>
-                        <button id="nav-versions" onclick="switchTab('versions')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition text-gray-300 hover:text-white hover:bg-certus-blue/50">
+                        <button id="nav-versions" onclick="switchTab('versions')" class="nav-btn flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition">
                             <i data-lucide="git-branch" class="w-4 h-4"></i> Historial
                         </button>
                     </nav>
 
-                    <!-- User Account / Logout Badge -->
-                    <div class="flex items-center gap-3">
-                        <span id="role-badge" class="px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
+                    <!-- Controls -->
+                    <div class="flex items-center gap-2 sm:gap-3">
+                        <span id="role-badge" class="hidden sm:flex px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                             Admin TI
                         </span>
-                        <button onclick="logoutFirebase()" title="Cerrar Sesión" class="text-gray-300 hover:text-red-400 p-1.5 rounded-lg hover:bg-white/10 transition">
-                            <i data-lucide="log-out" class="w-5 h-5"></i>
+
+                        <!-- Dark Mode Toggle -->
+                        <button onclick="toggleDarkMode()" title="Cambiar tema" class="text-slate-300 hover:text-white p-2 rounded-lg hover:bg-white/10 transition">
+                            <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+                        </button>
+
+                        <!-- Logout -->
+                        <button onclick="logoutFirebase()" title="Cerrar Sesión" class="text-slate-300 hover:text-red-400 p-2 rounded-lg hover:bg-white/10 transition">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                        </button>
+
+                        <!-- Mobile Menu Button -->
+                        <button onclick="toggleMobileMenu()" class="lg:hidden text-slate-200 hover:text-white p-2 rounded-lg hover:bg-white/10 transition">
+                            <i data-lucide="menu" class="w-5 h-5"></i>
                         </button>
                     </div>
                 </div>
             </div>
-            
-            <div class="bg-certus-blue text-xs py-1 px-4 text-center text-blue-100 border-t border-blue-400/30">
-                Escuela CERTUS &bull; Área Académica / Equipo de TI &bull; Repositorio Oficial
+
+            <!-- Mobile Nav Drawer -->
+            <div id="mobile-menu" class="hidden lg:hidden bg-certus-navy border-t border-white/10 px-4 py-3 space-y-1">
+                <button onclick="switchTab('dashboard'); toggleMobileMenu()" class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-certus-blue">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                </button>
+                <button onclick="switchTab('auth'); toggleMobileMenu()" class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-certus-blue">
+                    <i data-lucide="user-check" class="w-4 h-4"></i> Autenticación / Rol
+                </button>
+                <button onclick="openCreateForm(); toggleMobileMenu()" class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-certus-blue">
+                    <i data-lucide="folder-plus" class="w-4 h-4"></i> Gestor de Documentos
+                </button>
+                <button onclick="switchTab('search'); toggleMobileMenu()" class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-certus-blue">
+                    <i data-lucide="search" class="w-4 h-4"></i> Búsqueda
+                </button>
+                <button onclick="switchTab('viewer'); toggleMobileMenu()" class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-certus-blue">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Lector
+                </button>
+                <button onclick="switchTab('versions'); toggleMobileMenu()" class="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-200 hover:bg-certus-blue">
+                    <i data-lucide="git-branch" class="w-4 h-4"></i> Historial
+                </button>
             </div>
         </header>
 
-        <!-- MAIN CONTENT CONTAINER -->
-        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- MAIN -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7">
 
             <!-- ================= PESTAÑA 1: DASHBOARD ================= -->
-            <section id="tab-dashboard" class="tab-content space-y-6">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b pb-4 gap-4">
+            <section id="tab-dashboard" class="tab-content space-y-6 animate-fade-in">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 dark:border-slate-800 pb-4 gap-4">
                     <div>
-                        <h2 class="text-2xl font-bold text-certus-navy">Panel Control Operativo TI</h2>
-                        <p class="text-sm text-gray-600">Centralización y estandarización de guías y procedimientos informáticos.</p>
+                        <h2 class="text-2xl font-extrabold text-certus-navy dark:text-white tracking-tight">Panel de Control Operativo TI</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Centralización y estandarización de guías y procedimientos informáticos.</p>
                     </div>
-                    <button onclick="switchTab('documents')" class="bg-certus-cyan hover:bg-sky-500 text-white font-medium px-4 py-2 rounded-lg text-sm transition flex items-center gap-2 shadow">
+                    <button onclick="openCreateForm()" class="bg-certus-cyan hover:bg-sky-500 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition flex items-center gap-2 shadow-sm hover:shadow">
                         <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Documento
                     </button>
                 </div>
 
                 <!-- KPI Cards -->
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-                        <div class="p-3 bg-blue-50 text-certus-blue rounded-lg">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                        <div class="p-3 bg-blue-50 dark:bg-blue-900/30 text-certus-blue dark:text-sky-400 rounded-xl">
                             <i data-lucide="files" class="w-6 h-6"></i>
                         </div>
                         <div>
-                            <div class="text-2xl font-extrabold text-gray-900" id="stat-total">4</div>
-                            <div class="text-xs text-gray-500 font-medium">Documentos Vigentes</div>
+                            <div class="text-2xl font-black text-slate-900 dark:text-white" id="stat-total">0</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Documentos Totales</div>
                         </div>
                     </div>
 
-                    <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-                        <div class="p-3 bg-emerald-50 text-emerald-600 rounded-lg">
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                        <div class="p-3 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                            <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400" id="stat-published">0</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Publicados Oficiales</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                        <div class="p-3 bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-xl">
                             <i data-lucide="clock" class="w-6 h-6"></i>
                         </div>
                         <div>
-                            <div class="text-2xl font-extrabold text-emerald-600">-60%</div>
-                            <div class="text-xs text-gray-500 font-medium">Tiempo de Búsqueda</div>
+                            <div class="text-2xl font-black text-amber-600 dark:text-amber-400" id="stat-review">0</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">En Revisión</div>
                         </div>
                     </div>
 
-                    <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-                        <div class="p-3 bg-amber-50 text-amber-600 rounded-lg">
-                            <i data-lucide="refresh-cw" class="w-6 h-6"></i>
+                    <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+                        <div class="p-3 bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded-xl">
+                            <i data-lucide="git-commit" class="w-6 h-6"></i>
                         </div>
                         <div>
-                            <div class="text-2xl font-extrabold text-gray-900">v2.1</div>
-                            <div class="text-xs text-gray-500 font-medium">Última Actualización</div>
-                        </div>
-                    </div>
-
-                    <div class="bg-white p-5 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-                        <div class="p-3 bg-purple-50 text-purple-600 rounded-lg">
-                            <i data-lucide="shield-check" class="w-6 h-6"></i>
-                        </div>
-                        <div>
-                            <div class="text-2xl font-extrabold text-gray-900">100%</div>
-                            <div class="text-xs text-gray-500 font-medium">Cumplimiento Estándar</div>
+                            <div class="text-2xl font-black text-slate-900 dark:text-white" id="stat-versions">0</div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Registros de Auditoría</div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Categorías Operativas -->
-                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-                    <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-                        <i data-lucide="layers" class="w-5 h-5 text-certus-blue"></i> Categorías Operativas
+                <!-- Categorías Dinámicas -->
+                <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <i data-lucide="layers" class="w-5 h-5 text-certus-blue dark:text-certus-cyan"></i> Categorías Operativas
                     </h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div onclick="filterByCategory('Soporte Técnico')" class="cursor-pointer p-4 rounded-lg border border-gray-100 bg-gray-50 hover:bg-blue-50/50 hover:border-blue-200 transition group">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="p-2 rounded bg-blue-100 text-certus-blue"><i data-lucide="wrench" class="w-5 h-5"></i></span>
-                                <span class="text-xs bg-gray-200 text-gray-700 font-bold px-2 py-0.5 rounded-full">2 Guías</span>
+                        <div onclick="filterByCategory('Soporte Técnico')" class="cursor-pointer p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:border-certus-cyan hover:-translate-y-0.5 transition-all group">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-certus-blue dark:text-sky-400"><i data-lucide="wrench" class="w-5 h-5"></i></span>
+                                <span id="cat-count-soporte" class="text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold px-2.5 py-0.5 rounded-full">0 Guías</span>
                             </div>
-                            <h4 class="font-bold text-gray-800 group-hover:text-certus-blue">Soporte Técnico</h4>
-                            <p class="text-xs text-gray-500 mt-1">Mantenimiento de PC/Laptops y atención de aulas.</p>
+                            <h4 class="font-bold text-slate-800 dark:text-white group-hover:text-certus-blue dark:group-hover:text-certus-cyan">Soporte Técnico</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Mantenimiento de PC/Laptops y atención de aulas.</p>
                         </div>
 
-                        <div onclick="filterByCategory('Redes')" class="cursor-pointer p-4 rounded-lg border border-gray-100 bg-gray-50 hover:bg-blue-50/50 hover:border-blue-200 transition group">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="p-2 rounded bg-emerald-100 text-emerald-600"><i data-lucide="wifi" class="w-5 h-5"></i></span>
-                                <span class="text-xs bg-gray-200 text-gray-700 font-bold px-2 py-0.5 rounded-full">1 Guía</span>
+                        <div onclick="filterByCategory('Redes')" class="cursor-pointer p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:border-certus-cyan hover:-translate-y-0.5 transition-all group">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400"><i data-lucide="wifi" class="w-5 h-5"></i></span>
+                                <span id="cat-count-redes" class="text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold px-2.5 py-0.5 rounded-full">0 Guías</span>
                             </div>
-                            <h4 class="font-bold text-gray-800 group-hover:text-certus-blue">Redes & Telecom</h4>
-                            <p class="text-xs text-gray-500 mt-1">Configuración de Access Points y VLANs Campus.</p>
+                            <h4 class="font-bold text-slate-800 dark:text-white group-hover:text-certus-blue dark:group-hover:text-certus-cyan">Redes & Telecom</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Configuración de Access Points y VLANs Campus.</p>
                         </div>
 
-                        <div onclick="filterByCategory('Infraestructura')" class="cursor-pointer p-4 rounded-lg border border-gray-100 bg-gray-50 hover:bg-blue-50/50 hover:border-blue-200 transition group">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="p-2 rounded bg-amber-100 text-amber-600"><i data-lucide="server" class="w-5 h-5"></i></span>
-                                <span class="text-xs bg-gray-200 text-gray-700 font-bold px-2 py-0.5 rounded-full">1 Guía</span>
+                        <div onclick="filterByCategory('Infraestructura')" class="cursor-pointer p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:border-certus-cyan hover:-translate-y-0.5 transition-all group">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="p-2 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400"><i data-lucide="server" class="w-5 h-5"></i></span>
+                                <span id="cat-count-infra" class="text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold px-2.5 py-0.5 rounded-full">0 Guías</span>
                             </div>
-                            <h4 class="font-bold text-gray-800 group-hover:text-certus-blue">Infraestructura</h4>
-                            <p class="text-xs text-gray-500 mt-1">Respaldos de servidores y políticas Cloud/AWS.</p>
+                            <h4 class="font-bold text-slate-800 dark:text-white group-hover:text-certus-blue dark:group-hover:text-certus-cyan">Infraestructura</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Respaldos de servidores y políticas Cloud/AWS.</p>
                         </div>
 
-                        <div onclick="filterByCategory('Seguridad')" class="cursor-pointer p-4 rounded-lg border border-gray-100 bg-gray-50 hover:bg-blue-50/50 hover:border-blue-200 transition group">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="p-2 rounded bg-purple-100 text-purple-600"><i data-lucide="shield" class="w-5 h-5"></i></span>
-                                <span class="text-xs bg-gray-200 text-gray-700 font-bold px-2 py-0.5 rounded-full">Próximamente</span>
+                        <div onclick="filterByCategory('Seguridad')" class="cursor-pointer p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 hover:border-certus-cyan hover:-translate-y-0.5 transition-all group">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="p-2 rounded-lg bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400"><i data-lucide="shield" class="w-5 h-5"></i></span>
+                                <span id="cat-count-seguridad" class="text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold px-2.5 py-0.5 rounded-full">0 Guías</span>
                             </div>
-                            <h4 class="font-bold text-gray-800 group-hover:text-certus-blue">Seguridad TI</h4>
-                            <p class="text-xs text-gray-500 mt-1">Políticas de accesos y credenciales institucionales.</p>
+                            <h4 class="font-bold text-slate-800 dark:text-white group-hover:text-certus-blue dark:group-hover:text-certus-cyan">Seguridad TI</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Políticas de accesos y credenciales institucionales.</p>
                         </div>
                     </div>
                 </div>
             </section>
 
             <!-- ================= PESTAÑA 2: AUTENTICACIÓN Y ROLES ================= -->
-            <section id="tab-auth" class="tab-content hidden space-y-6">
-                <div class="border-b pb-4">
-                    <h2 class="text-2xl font-bold text-certus-navy">Módulo de Autenticación y Control de Accesos</h2>
-                    <p class="text-sm text-gray-600">Gestión de datos de sesión recuperados de Firebase Auth.</p>
+            <section id="tab-auth" class="tab-content hidden space-y-6 animate-fade-in">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <h2 class="text-2xl font-extrabold text-certus-navy dark:text-white">Autenticación y Control de Accesos</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Gestión de sesión y permisos activos en la plataforma.</p>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-                        <h3 class="text-lg font-bold text-gray-900 border-b pb-2">Seleccionar Rol de Sesión</h3>
+                    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2">Seleccionar Rol de Sesión</h3>
                         <div class="space-y-3">
-                            <label onclick="setRole('admin')" class="flex items-start gap-3 p-3 rounded-lg border border-blue-200 bg-blue-50/50 cursor-pointer hover:bg-blue-50 transition">
-                                <input type="radio" id="role-admin-radio" name="user-role" value="admin" checked class="mt-1 text-certus-blue focus:ring-certus-cyan">
+                            <label onclick="setRole('admin')" class="flex items-start gap-3 p-3.5 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/30 cursor-pointer hover:bg-blue-50 dark:hover:bg-blue-950/50 transition">
+                                <input type="radio" id="role-admin-radio" name="user-role" value="admin" checked class="mt-1">
                                 <div>
-                                    <span class="font-bold text-sm text-gray-900 flex items-center gap-2">
-                                        Administrador TI <span class="bg-blue-100 text-certus-blue text-xs px-2 py-0.5 rounded font-normal">Acceso Total</span>
+                                    <span class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                                        Administrador TI <span class="bg-blue-100 dark:bg-blue-900 text-certus-blue dark:text-sky-300 text-xs px-2 py-0.5 rounded font-medium">Acceso Total</span>
                                     </span>
-                                    <p class="text-xs text-gray-600 mt-0.5">Permite publicar, editar, categorizar y modificar el estado de los documentos.</p>
+                                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Crear, editar, eliminar y versionar documentos del repositorio.</p>
                                 </div>
                             </label>
 
-                            <label onclick="setRole('consultant')" class="flex items-start gap-3 p-3 rounded-lg border border-gray-200 bg-white cursor-pointer hover:bg-gray-50 transition">
-                                <input type="radio" id="role-consultant-radio" name="user-role" value="consultant" class="mt-1 text-certus-blue focus:ring-certus-cyan">
+                            <label onclick="setRole('consultant')" class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                                <input type="radio" id="role-consultant-radio" name="user-role" value="consultant" class="mt-1">
                                 <div>
-                                    <span class="font-bold text-sm text-gray-900 flex items-center gap-2">
-                                        Consultor / Técnico TI <span class="bg-gray-100 text-gray-600 text-xs px-2 py-0.5 rounded font-normal">Solo Consulta</span>
+                                    <span class="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                                        Consultor / Técnico TI <span class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs px-2 py-0.5 rounded font-medium">Solo Consulta</span>
                                     </span>
-                                    <p class="text-xs text-gray-600 mt-0.5">Permite únicamente buscar, filtrar y visualizar los manuales vigentes.</p>
+                                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Buscar, filtrar, leer e imprimir los manuales vigentes.</p>
                                 </div>
                             </label>
                         </div>
                     </div>
 
-                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-4">
-                        <h3 class="text-lg font-bold text-gray-900 border-b pb-2">Datos de Firebase Auth</h3>
-                        <div class="p-4 bg-gray-50 rounded-lg border border-gray-200 text-xs space-y-2">
-                            <div class="flex justify-between items-center">
-                                <span class="text-gray-500">Usuario Activo:</span>
-                                <span class="font-bold text-gray-800" id="auth-user-name">--</span>
+                    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                        <h3 class="text-lg font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-slate-800 pb-2">Datos de Sesión</h3>
+                        <div class="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700 text-xs space-y-2.5">
+                            <div class="flex justify-between">
+                                <span class="text-slate-500 dark:text-slate-400">Usuario Activo:</span>
+                                <span class="font-bold text-slate-800 dark:text-white" id="auth-user-name">--</span>
                             </div>
-                            <div class="flex justify-between items-center">
-                                <span class="text-gray-500">Correo Gmail / Google:</span>
-                                <span class="font-mono text-gray-700" id="auth-user-email">--</span>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500 dark:text-slate-400">Correo:</span>
+                                <span class="font-mono text-slate-700 dark:text-slate-300" id="auth-user-email">--</span>
                             </div>
-                            <div class="flex justify-between items-center">
-                                <span class="text-gray-500">Proveedor de Identidad:</span>
-                                <span class="text-emerald-700 font-semibold">Firebase Google Auth</span>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500 dark:text-slate-400">Proveedor:</span>
+                                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">Firebase Google Auth</span>
                             </div>
-                            <div class="flex justify-between items-center">
-                                <span class="text-gray-500">Permisos Activos:</span>
-                                <span class="font-bold text-emerald-600" id="auth-perm-text">Lectura, Escritura y Gestión</span>
+                            <div class="flex justify-between">
+                                <span class="text-slate-500 dark:text-slate-400">Permisos:</span>
+                                <span class="font-bold text-emerald-600 dark:text-emerald-400" id="auth-perm-text">Lectura, Escritura y Gestión</span>
                             </div>
                         </div>
+                        <button onclick="resetDemoData()" class="text-xs text-slate-500 hover:text-red-500 underline transition">
+                            Restaurar documentos de ejemplo iniciales
+                        </button>
                     </div>
                 </div>
             </section>
 
             <!-- ================= PESTAÑA 3: GESTOR DE DOCUMENTOS ================= -->
-            <section id="tab-documents" class="tab-content hidden space-y-6">
-                <div class="border-b pb-4">
-                    <h2 class="text-2xl font-bold text-certus-navy">Gestor de Documentación de TI</h2>
-                    <p class="text-sm text-gray-600">Registro, categorización y carga de manuales procedimentales.</p>
+            <section id="tab-documents" class="tab-content hidden space-y-6 animate-fade-in">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4 flex justify-between items-center">
+                    <div>
+                        <h2 id="form-heading" class="text-2xl font-extrabold text-certus-navy dark:text-white">Registrar Nuevo Documento</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Crea o actualiza manuales procedimentales con control de versión.</p>
+                    </div>
+                    <button id="btn-cancel-edit" onclick="openCreateForm()" class="hidden text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 transition">
+                        Cancelar Edición
+                    </button>
                 </div>
 
-                <div id="admin-lock-banner" class="hidden bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-sm flex items-center gap-3">
-                    <i data-lucide="lock" class="w-5 h-5 text-red-600 shrink-0"></i>
+                <div id="admin-lock-banner" class="hidden bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 p-4 rounded-xl text-sm flex items-center gap-3">
+                    <i data-lucide="lock" class="w-5 h-5 shrink-0"></i>
                     <div>
-                        <strong>Acceso Restringido:</strong> Tu rol actual es <em>Consultor/Técnico TI</em>. Solo los <strong>Administradores TI</strong> pueden registrar nuevos manuales. Cambia de rol en la pestaña de Autenticación.
+                        <strong>Acceso Restringido:</strong> Tu rol actual es <em>Consultor TI</em>. Cambia a <strong>Administrador TI</strong> en la pestaña <em>Rol</em> para registrar o editar manuales.
                     </div>
                 </div>
 
-                <div id="doc-form-container" class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                <div id="doc-form-container" class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
                     <form id="add-doc-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                        <input type="hidden" id="doc-edit-id" value="">
+
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Título del Documento *</label>
-                                <input type="text" id="doc-title" required placeholder="Ej: Manual de Configuración Mikrotik Router..." class="w-full text-sm p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
+                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase mb-1.5">Título del Documento *</label>
+                                <input type="text" id="doc-title" required placeholder="Ej: Manual de Configuración Mikrotik..." class="w-full text-sm p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Categoría Operativa *</label>
-                                <select id="doc-category" required class="w-full text-sm p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
+                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase mb-1.5">Categoría Operativa *</label>
+                                <select id="doc-category" required class="w-full text-sm p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
                                     <option value="Soporte Técnico">Soporte Técnico</option>
                                     <option value="Redes">Redes & Telecomunicaciones</option>
                                     <option value="Infraestructura">Infraestructura & Servidores</option>
@@ -321,30 +399,35 @@
 
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Versión Inicial</label>
-                                <input type="text" id="doc-version" value="v1.0" class="w-full text-sm p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
+                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase mb-1.5">Versión</label>
+                                <input type="text" id="doc-version" value="v1.0" class="w-full text-sm p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-certus-cyan focus:outline-none font-mono">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Estado del Documento</label>
-                                <select id="doc-status" class="w-full text-sm p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
+                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase mb-1.5">Estado</label>
+                                <select id="doc-status" class="w-full text-sm p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
                                     <option value="Publicado">Publicado (Oficial)</option>
                                     <option value="En Revisión">En Revisión</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Etiquetas (Separadas por comas)</label>
-                                <input type="text" id="doc-tags" placeholder="ej: Wi-Fi, Campus, WPA3" class="w-full text-sm p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
+                                <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase mb-1.5">Etiquetas (comas)</label>
+                                <input type="text" id="doc-tags" placeholder="Wi-Fi, Campus, WPA3" class="w-full text-sm p-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
                             </div>
                         </div>
 
+                        <div id="change-note-wrapper" class="hidden">
+                            <label class="block text-xs font-bold text-amber-600 dark:text-amber-400 uppercase mb-1.5">Descripción del cambio (para el Historial)</label>
+                            <input type="text" id="doc-change-note" placeholder="Ej: Se actualizaron los pasos de configuración VLAN..." class="w-full text-sm p-2.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-slate-800 focus:ring-2 focus:ring-amber-400 focus:outline-none">
+                        </div>
+
                         <div>
-                            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Contenido Técnico / Instrucciones *</label>
-                            <textarea id="doc-content" rows="4" required placeholder="Redacta los pasos del procedimiento operativo..." class="w-full text-sm p-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-certus-cyan focus:outline-none font-mono"></textarea>
+                            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase mb-1.5">Contenido Técnico / Instrucciones *</label>
+                            <textarea id="doc-content" rows="6" required placeholder="Redacta los pasos del procedimiento operativo..." class="w-full text-sm p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-certus-cyan focus:outline-none font-mono"></textarea>
                         </div>
 
                         <div class="flex justify-end gap-3 pt-2">
-                            <button type="reset" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm hover:bg-gray-50 transition">Limpiar</button>
-                            <button type="submit" class="px-5 py-2 bg-certus-blue hover:bg-certus-navy text-white rounded-lg text-sm font-medium transition shadow flex items-center gap-2">
+                            <button type="reset" class="px-4 py-2.5 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 rounded-xl text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">Limpiar</button>
+                            <button type="submit" id="btn-submit-doc" class="px-5 py-2.5 bg-certus-blue hover:bg-certus-navy text-white rounded-xl text-sm font-semibold transition shadow flex items-center gap-2">
                                 <i data-lucide="save" class="w-4 h-4"></i> Guardar y Publicar
                             </button>
                         </div>
@@ -352,94 +435,93 @@
                 </div>
             </section>
 
-            <!-- ================= PESTAÑA 4: MOTOR DE BÚSQUEDA Y FILTROS ================= -->
-            <section id="tab-search" class="tab-content hidden space-y-6">
-                <div class="border-b pb-4">
-                    <h2 class="text-2xl font-bold text-certus-navy">Motor de Búsqueda de Procesos TI</h2>
-                    <p class="text-sm text-gray-600">Localiza rápidamente manuales por palabras clave, área y estado.</p>
+            <!-- ================= PESTAÑA 4: BÚSQUEDA ================= -->
+            <section id="tab-search" class="tab-content hidden space-y-6 animate-fade-in">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <h2 class="text-2xl font-extrabold text-certus-navy dark:text-white">Motor de Búsqueda de Procesos TI</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Localiza manuales por palabras clave, categoría o estado.</p>
                 </div>
 
-                <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div class="relative md:col-span-1">
-                        <i data-lucide="search" class="w-4 h-4 absolute left-3 top-3.5 text-gray-400"></i>
-                        <input type="text" id="search-keyword" oninput="applyFilters()" placeholder="Buscar por título o palabras clave..." class="w-full text-sm pl-9 pr-3 py-2.5 rounded-lg border border-gray-300 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
+                <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400"></i>
+                        <input type="text" id="search-keyword" oninput="applyFilters()" placeholder="Buscar por título, autor o etiqueta..." class="w-full text-sm pl-10 pr-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
                     </div>
-                    <div>
-                        <select id="search-category" onchange="applyFilters()" class="w-full text-sm py-2.5 px-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
-                            <option value="ALL">Todas las Categorías</option>
-                            <option value="Soporte Técnico">Soporte Técnico</option>
-                            <option value="Redes">Redes & Telecomunicaciones</option>
-                            <option value="Infraestructura">Infraestructura</option>
-                        </select>
-                    </div>
-                    <div>
-                        <select id="search-status" onchange="applyFilters()" class="w-full text-sm py-2.5 px-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
-                            <option value="ALL">Todos los Estados</option>
-                            <option value="Publicado">Publicado</option>
-                            <option value="En Revisión">En Revisión</option>
-                        </select>
-                    </div>
+                    <select id="search-category" onchange="applyFilters()" class="w-full text-sm py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
+                        <option value="ALL">Todas las Categorías</option>
+                        <option value="Soporte Técnico">Soporte Técnico</option>
+                        <option value="Redes">Redes & Telecomunicaciones</option>
+                        <option value="Infraestructura">Infraestructura</option>
+                        <option value="Seguridad">Seguridad TI</option>
+                    </select>
+                    <select id="search-status" onchange="applyFilters()" class="w-full text-sm py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-certus-cyan focus:outline-none">
+                        <option value="ALL">Todos los Estados</option>
+                        <option value="Publicado">Publicado</option>
+                        <option value="En Revisión">En Revisión</option>
+                    </select>
                 </div>
 
-                <div id="documents-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <!-- Dinámico -->
-                </div>
+                <div id="documents-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </section>
 
-            <!-- ================= PESTAÑA 5: VISUALIZADOR DE PROCESOS ================= -->
-            <section id="tab-viewer" class="tab-content hidden space-y-6">
-                <div class="border-b pb-4 flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+            <!-- ================= PESTAÑA 5: VISUALIZADOR ================= -->
+            <section id="tab-viewer" class="tab-content hidden space-y-6 animate-fade-in">
+                <div class="no-print border-b border-slate-200 dark:border-slate-800 pb-4 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                     <div>
-                        <h2 class="text-2xl font-bold text-certus-navy">Visualizador Interactivo de Documentos</h2>
-                        <p class="text-sm text-gray-600">Lector directo de procedimientos sin necesidad de descarga previa.</p>
+                        <h2 class="text-2xl font-extrabold text-certus-navy dark:text-white">Visualizador de Documentos</h2>
+                        <p class="text-sm text-slate-500 dark:text-slate-400">Lectura directa, copia rápida e impresión limpia.</p>
                     </div>
                     <div class="flex gap-2">
-                        <button onclick="switchViewerSubTab('doc')" id="subtab-btn-doc" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-certus-blue text-white shadow">
+                        <button onclick="switchViewerSubTab('doc')" id="subtab-btn-doc" class="px-3.5 py-2 text-xs font-bold rounded-xl bg-certus-blue text-white shadow-sm">
                             Texto Normativo
                         </button>
-                        <button onclick="switchViewerSubTab('flow')" id="subtab-btn-flow" class="px-3 py-1.5 text-xs font-bold rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300">
+                        <button onclick="switchViewerSubTab('flow')" id="subtab-btn-flow" class="px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                             Diagrama de Flujo
                         </button>
                     </div>
                 </div>
 
-                <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                    <div class="bg-gray-50 border-b p-6 flex flex-col md:flex-row justify-between md:items-center gap-4">
+                <div id="viewer-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <div class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 p-6 flex flex-col md:flex-row justify-between md:items-center gap-4">
                         <div>
-                            <div class="flex items-center gap-2 mb-1">
-                                <span id="view-doc-category" class="text-xs font-bold bg-blue-100 text-certus-blue px-2.5 py-0.5 rounded-full">Categoría</span>
-                                <span id="view-doc-version" class="text-xs bg-gray-200 text-gray-700 font-mono px-2 py-0.5 rounded">v1.0</span>
+                            <div class="flex items-center gap-2 mb-1.5">
+                                <span id="view-doc-category" class="text-xs font-bold bg-blue-100 dark:bg-blue-900/50 text-certus-blue dark:text-sky-300 px-2.5 py-0.5 rounded-full">Categoría</span>
+                                <span id="view-doc-version" class="text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono px-2 py-0.5 rounded">v1.0</span>
+                                <span id="view-doc-status" class="text-xs font-semibold px-2 py-0.5 rounded-full"></span>
                             </div>
-                            <h3 id="view-doc-title" class="text-xl font-bold text-gray-900">Selecciona un documento</h3>
-                            <p id="view-doc-author" class="text-xs text-gray-500 mt-1">Responsable: --</p>
+                            <h3 id="view-doc-title" class="text-xl font-extrabold text-slate-900 dark:text-white">Selecciona un documento</h3>
+                            <p id="view-doc-author" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Responsable: --</p>
                         </div>
-                        <button onclick="window.print()" class="self-start md:self-auto px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-xs font-semibold flex items-center gap-2 shadow-sm">
-                            <i data-lucide="printer" class="w-4 h-4"></i> Imprimir Guía
-                        </button>
+                        <div class="no-print flex flex-wrap gap-2">
+                            <button onclick="copyDocContent()" class="px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                                <i data-lucide="copy" class="w-4 h-4"></i> Copiar
+                            </button>
+                            <button onclick="window.print()" class="px-3 py-2 bg-certus-blue hover:bg-certus-navy text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                                <i data-lucide="printer" class="w-4 h-4"></i> Imprimir Guía
+                            </button>
+                        </div>
                     </div>
 
-                    <div id="viewer-subtab-doc" class="p-6 space-y-4">
-                        <div class="prose max-w-none text-sm text-gray-800 leading-relaxed font-mono bg-gray-50 p-4 rounded-lg border border-gray-200 whitespace-pre-line" id="view-doc-body">
-                            Por favor dirígete a la pestaña de "Búsqueda" o "Dashboard" y haz clic en "Ver Manual" en cualquier documento.
-                        </div>
+                    <div id="viewer-subtab-doc" class="p-6">
+                        <div class="text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-mono bg-slate-50 dark:bg-slate-950 p-5 rounded-xl border border-slate-200 dark:border-slate-800 whitespace-pre-line" id="view-doc-body"></div>
                     </div>
 
                     <div id="viewer-subtab-flow" class="p-6 hidden space-y-4">
-                        <h4 class="text-sm font-bold text-gray-700 uppercase">Esquema del Flujo de Trabajo Operativo</h4>
-                        <div class="p-6 bg-slate-900 text-white rounded-xl flex flex-col items-center justify-center space-y-4 text-center font-mono text-xs">
-                            <div class="border border-cyan-400 bg-cyan-950/80 px-4 py-2 rounded-lg text-cyan-300 font-bold shadow">
+                        <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Esquema del Flujo Operativo</h4>
+                        <div class="p-6 bg-slate-900 text-white rounded-xl flex flex-col items-center justify-center space-y-3 text-center font-mono text-xs">
+                            <div class="border border-cyan-400 bg-cyan-950/80 px-4 py-2.5 rounded-xl text-cyan-300 font-bold shadow">
                                 [INICIO] Recepción de Requerimiento TI
                             </div>
-                            <div class="w-0.5 h-6 bg-cyan-400"></div>
-                            <div class="border border-slate-700 bg-slate-800 px-4 py-2 rounded-lg text-gray-200">
+                            <div class="w-0.5 h-5 bg-cyan-400"></div>
+                            <div class="border border-slate-700 bg-slate-800 px-4 py-2.5 rounded-xl text-slate-200">
                                 Validación de Credenciales y Protocolo de Seguridad
                             </div>
-                            <div class="w-0.5 h-6 bg-cyan-400"></div>
-                            <div class="border border-amber-500/50 bg-amber-950/60 px-4 py-2 rounded-lg text-amber-300 font-bold">
+                            <div class="w-0.5 h-5 bg-cyan-400"></div>
+                            <div class="border border-amber-500/50 bg-amber-950/60 px-4 py-2.5 rounded-xl text-amber-300 font-bold">
                                 ¿Requiere Configuración Especial?
                             </div>
-                            <div class="w-0.5 h-6 bg-cyan-400"></div>
-                            <div class="border border-emerald-500 bg-emerald-950/80 px-4 py-2 rounded-lg text-emerald-300 font-bold shadow">
+                            <div class="w-0.5 h-5 bg-cyan-400"></div>
+                            <div class="border border-emerald-500 bg-emerald-950/80 px-4 py-2.5 rounded-xl text-emerald-300 font-bold shadow">
                                 [FIN] Aplicación del Procedimiento y Registro en Sistema
                             </div>
                         </div>
@@ -447,17 +529,17 @@
                 </div>
             </section>
 
-            <!-- ================= PESTAÑA 6: CONTROL DE VERSIONES ================= -->
-            <section id="tab-versions" class="tab-content hidden space-y-6">
-                <div class="border-b pb-4">
-                    <h2 class="text-2xl font-bold text-certus-navy">Historial y Control de Versiones</h2>
-                    <p class="text-sm text-gray-600">Registro de auditoría de modificaciones y responsables técnicos.</p>
+            <!-- ================= PESTAÑA 6: HISTORIAL ================= -->
+            <section id="tab-versions" class="tab-content hidden space-y-6 animate-fade-in">
+                <div class="border-b border-slate-200 dark:border-slate-800 pb-4">
+                    <h2 class="text-2xl font-extrabold text-certus-navy dark:text-white">Historial y Control de Versiones</h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Registro de auditoría de creaciones y actualizaciones.</p>
                 </div>
 
-                <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                    <table class="w-full text-left border-collapse text-sm">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm min-w-[600px]">
                         <thead>
-                            <tr class="bg-gray-100 border-b border-gray-200 text-xs font-bold text-gray-700 uppercase">
+                            <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 uppercase">
                                 <th class="p-3.5">Documento</th>
                                 <th class="p-3.5">Versión</th>
                                 <th class="p-3.5">Fecha</th>
@@ -465,9 +547,7 @@
                                 <th class="p-3.5">Descripción del Cambio</th>
                             </tr>
                         </thead>
-                        <tbody id="versions-table-body" class="divide-y divide-gray-100 text-xs">
-                            <!-- Dinámico -->
-                        </tbody>
+                        <tbody id="versions-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-xs"></tbody>
                     </table>
                 </div>
             </section>
@@ -475,17 +555,15 @@
         </main>
 
         <!-- FOOTER -->
-        <footer class="bg-certus-navy text-white py-6 border-t border-gray-700 mt-auto">
-            <div class="max-w-7xl mx-auto px-4 text-center text-xs text-gray-400 space-y-2">
+        <footer class="bg-certus-navy text-white py-6 border-t border-white/10 mt-auto">
+            <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-400 space-y-1.5">
                 <p>© 2026 Escuela de Educación Superior CERTUS — Área Académica / Equipo de TI (Grupo 6)</p>
-                <p>TI-Process Hub — Proyecto de Experiencias Formativas en Situaciones Reales de Trabajo (EFSRT)</p>
+                <p>TI-Process Hub — Proyecto EFSRT</p>
             </div>
         </footer>
     </div>
 
-    <!-- JAVASCRIPT LOGIC -->
     <script>
-        // CONFIGURACIÓN OBTENIDA DE TU PROYECTO DE FIREBASE CONSOLE
         const firebaseConfig = {
             apiKey: "AIzaSyAzfTqXEOjP2ynLcDAbwc6tJUro4iiE3As",
             authDomain: "ti-process-hub.firebaseapp.com",
@@ -495,19 +573,14 @@
             appId: "1:315415644929:web:123456789abcdef"
         };
 
-        // Inicializar Firebase
-        if (!firebase.apps.length) {
-            firebase.initializeApp(firebaseConfig);
-        }
-
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const auth = firebase.auth();
         const googleProvider = new firebase.auth.GoogleAuthProvider();
 
-        let currentUser = null;
-        let currentRole = 'admin';
-        let selectedDocId = 1;
+        const STORAGE_DOCS_KEY = 'certus_ti_docs_v2';
+        const STORAGE_HISTORY_KEY = 'certus_ti_history_v2';
 
-        let documents = [
+        const DEFAULT_DOCUMENTS = [
             {
                 id: 1,
                 title: 'Mantenimiento y Formateo de Laptops Docentes CERTUS',
@@ -517,14 +590,7 @@
                 author: 'Marco Vega Prado',
                 date: '2026-10-15',
                 tags: ['Laptops', 'Docentes', 'Windows 11', 'Laboratorio'],
-                content: `1. OBJETIVO: Estandarizar la instalación del sistema operativo y herramientas educativas en equipos docentes.
-2. PRERREQUISITOS: USB Booteable con Imagen Oficial CERTUS 2026.
-3. PASOS OPERATIVOS:
-   a) Reiniciar el equipo e ingresar al BIOS con la tecla F2 / F12.
-   b) Desactivar Secure Boot temporalmente.
-   c) Iniciar desde el instalador USB y seleccionar partición "CERTUS_OS".
-   d) Ejecutar el script automatizado certus_setup.bat tras finalizar el primer reinicio.
-4. VERIFICACIÓN: Comprobar conexión a la red de dominio certus.edu.pe.`
+                content: `1. OBJETIVO: Estandarizar la instalación del sistema operativo y herramientas educativas en equipos docentes.\n2. PRERREQUISITOS: USB Booteable con Imagen Oficial CERTUS 2026.\n3. PASOS OPERATIVOS:\n   a) Reiniciar el equipo e ingresar al BIOS con la tecla F2 / F12.\n   b) Desactivar Secure Boot temporalmente.\n   c) Iniciar desde el instalador USB y seleccionar partición "CERTUS_OS".\n   d) Ejecutar el script automatizado certus_setup.bat tras finalizar el primer reinicio.\n4. VERIFICACIÓN: Comprobar conexión a la red de dominio certus.edu.pe.`
             },
             {
                 id: 2,
@@ -535,15 +601,7 @@
                 author: 'Natsumi Zapata Osorio',
                 date: '2026-09-28',
                 tags: ['Wi-Fi', 'Redes', 'Access Point', 'WPA3'],
-                content: `1. RESUMEN: Parámetros de redes inalámbricas para sedes institucionales.
-2. CONFIGURACIÓN VLAN:
-   - SSID Estudiantes: VLAN 20 (Red Restringida / Filtro Web)
-   - SSID Administrativo: VLAN 10 (WPA3 Enterprise)
-3. PASOS DE DESPLIEGUE:
-   a) Conectar AP al puerto PoE correspondiente del Switch Core.
-   b) Acceder a la consola del controlador en 192.168.10.254.
-   c) Aplicar perfil de seguridad CERTUS_SEC_2026.
-4. PRUEBAS: Medir potencia de señal (-65dBm objetivo en aulas).`
+                content: `1. RESUMEN: Parámetros de redes inalámbricas para sedes institucionales.\n2. CONFIGURACIÓN VLAN:\n   - SSID Estudiantes: VLAN 20 (Red Restringida / Filtro Web)\n   - SSID Administrativo: VLAN 10 (WPA3 Enterprise)\n3. PASOS DE DESPLIEGUE:\n   a) Conectar AP al puerto PoE correspondiente del Switch Core.\n   b) Acceder a la consola del controlador en 192.168.10.254.\n   c) Aplicar perfil de seguridad CERTUS_SEC_2026.\n4. PRUEBAS: Medir potencia de señal (-65dBm objetivo en aulas).`
             },
             {
                 id: 3,
@@ -551,17 +609,10 @@
                 category: 'Infraestructura',
                 version: 'v1.0',
                 status: 'Publicado',
-                author: 'Maruan Quezada VIlchez',
+                author: 'Maruan Quezada Vilchez',
                 date: '2026-10-02',
                 tags: ['AWS', 'Backups', 'Servidores', 'S3'],
-                content: `1. ALCANCE: Servidores de Base de Datos y Sistemas Académicos.
-2. FRECUENCIA: Backup incremental diario a las 23:00 hrs. Full Backup el primer domingo de cada mes.
-3. RUTA DE ALMACENAMIENTO:
-   - Local: /mnt/storage_backups/
-   - Cloud: AWS S3 Bucket (certus-ti-backups-secure)
-4. PROCEDIMIENTO DE RESTAURACIÓN:
-   a) Verificar checksum del archivo .tar.gz.
-   b) Ejecutar restaurar_bd.sh --file <nombre_archivo>.`
+                content: `1. ALCANCE: Servidores de Base de Datos y Sistemas Académicos.\n2. FRECUENCIA: Backup incremental diario a las 23:00 hrs. Full Backup el primer domingo de cada mes.\n3. RUTA DE ALMACENAMIENTO:\n   - Local: /mnt/storage_backups/\n   - Cloud: AWS S3 Bucket (certus-ti-backups-secure)\n4. PROCEDIMIENTO DE RESTAURACIÓN:\n   a) Verificar checksum del archivo .tar.gz.\n   b) Ejecutar restaurar_bd.sh --file <nombre_archivo>.`
             },
             {
                 id: 4,
@@ -572,50 +623,91 @@
                 author: 'Gabriel Tueros Cueva',
                 date: '2026-10-20',
                 tags: ['Aulas', 'Incidencias', 'Mesa de Ayuda'],
-                content: `1. PROCEDIMIENTO DE NIVEL 1:
-   a) Recepción del ticket de reporte del docente vía Mesa de Ayuda.
-   b) Tiempo máximo de respuesta en aula: 10 minutos.
-   c) Verificar conectividad física de cable de red y proyector.
-2. ESCALAMIENTO: Si el problema persiste > 15 min, asignar a Nivel 2 y proveer equipo de reemplazo temporal.`
+                content: `1. PROCEDIMIENTO DE NIVEL 1:\n   a) Recepción del ticket de reporte del docente vía Mesa de Ayuda.\n   b) Tiempo máximo de respuesta en aula: 10 minutos.\n   c) Verificar conectividad física de cable de red y proyector.\n2. ESCALAMIENTO: Si el problema persiste > 15 min, asignar a Nivel 2 y proveer equipo de reemplazo temporal.`
             }
         ];
 
-        document.addEventListener('DOMContentLoaded', () => {
+        let documents = JSON.parse(localStorage.getItem(STORAGE_DOCS_KEY)) || structuredClone(DEFAULT_DOCUMENTS);
+        let versionHistory = JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY)) || documents.map(d => ({
+            docTitle: d.title,
+            version: d.version,
+            date: d.date,
+            author: d.author,
+            note: 'Publicación inicial del procedimiento oficial CERTUS.'
+        }));
+
+        let currentUser = null;
+        let currentRole = 'admin';
+        let selectedDocId = documents[0]?.id || null;
+
+        function saveState() {
+            localStorage.setItem(STORAGE_DOCS_KEY, JSON.stringify(documents));
+            localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(versionHistory));
+            updateDashboardStats();
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                info: 'bg-certus-blue text-white',
+                error: 'bg-red-600 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto animate-fade-in`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3200);
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            localStorage.setItem('certus_theme', isDark ? 'dark' : 'light');
+            const icon = document.getElementById('theme-icon');
+            icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
             lucide.createIcons();
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (localStorage.getItem('certus_theme') === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').setAttribute('data-lucide', 'sun');
+            }
+            lucide.createIcons();
+            updateDashboardStats();
             renderDocuments(documents);
             renderVersions();
-            selectDocument(1);
+            if (documents.length) selectDocument(documents[0].id);
 
-            // Listener de cambio de estado en Firebase Auth
             auth.onAuthStateChanged(user => {
                 if (user) {
-                    const name = user.displayName || "Usuario CERTUS";
-                    const email = user.email || "usuario@certus.edu.pe";
-                    loginUser(name, email, 'admin');
+                    loginUser(user.displayName || "Usuario CERTUS", user.email || "usuario@certus.edu.pe", 'admin');
                 }
             });
         });
 
-        // INICIO DE SESIÓN CON GOOGLE POP-UP VIA FIREBASE
         function loginWithFirebaseGoogle() {
             auth.signInWithPopup(googleProvider)
                 .then(result => {
-                    const user = result.user;
-                    loginUser(user.displayName, user.email, 'admin');
+                    loginUser(result.user.displayName, result.user.email, 'admin');
+                    showToast('Sesión iniciada con Google');
                 })
-                .catch(error => {
-                    console.warn("Popup Firebase bloqueado o cancelado:", error.message);
-                    // Prompt secundario por si el navegador bloquea la ventana emergente
-                    const email = prompt("Ingresa tu correo de Gmail/CERTUS para ingresar:", "n.zapata@certus.edu.pe");
+                .catch(() => {
+                    const email = prompt("Ingresa tu correo de Gmail/CERTUS para ingresar:", "g.tueros@certus.edu.pe");
                     if (email) {
-                        const name = email.split('@')[0].toUpperCase();
-                        loginUser(name, email, 'admin');
+                        loginUser(email.split('@')[0].toUpperCase(), email, 'admin');
+                        showToast('Sesión iniciada en modo local', 'info');
                     }
                 });
         }
 
         function logoutFirebase() {
-            auth.signOut().then(() => {
+            auth.signOut().finally(() => {
                 document.getElementById('app-content').classList.add('hidden');
                 document.getElementById('app-content').classList.remove('flex');
                 document.getElementById('login-screen').classList.remove('hidden');
@@ -625,23 +717,14 @@
 
         function loginUser(name, email, role) {
             currentUser = { name, email };
-            currentRole = role;
-
             document.getElementById('login-screen').classList.add('hidden');
             const app = document.getElementById('app-content');
             app.classList.remove('hidden');
             app.classList.add('flex');
-
             document.getElementById('auth-user-name').textContent = name;
             document.getElementById('auth-user-email').textContent = email;
-
-            if (role === 'admin') {
-                document.getElementById('role-admin-radio').checked = true;
-            } else {
-                document.getElementById('role-consultant-radio').checked = true;
-            }
-
             setRole(role);
+            switchTab('dashboard');
         }
 
         function switchTab(tabId) {
@@ -650,14 +733,11 @@
             if (activeTab) activeTab.classList.remove('hidden');
 
             document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('bg-certus-blue', 'text-white');
-                btn.classList.add('text-gray-300');
+                btn.className = "nav-btn flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition text-slate-300 hover:text-white hover:bg-certus-blue/50";
             });
-
             const activeNavBtn = document.getElementById(`nav-${tabId}`);
             if (activeNavBtn) {
-                activeNavBtn.classList.add('bg-certus-blue', 'text-white');
-                activeNavBtn.classList.remove('text-gray-300');
+                activeNavBtn.className = "nav-btn flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition text-white bg-certus-blue shadow-sm";
             }
         }
 
@@ -669,57 +749,114 @@
             const formContainer = document.getElementById('doc-form-container');
 
             if (role === 'admin') {
-                badge.className = "px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5";
+                document.getElementById('role-admin-radio').checked = true;
+                badge.className = "hidden sm:flex px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 items-center gap-1.5";
                 badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Admin TI`;
                 authPerm.textContent = "Lectura, Escritura y Gestión";
-                
                 lockBanner.classList.add('hidden');
                 formContainer.classList.remove('opacity-50', 'pointer-events-none');
             } else {
-                badge.className = "px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1.5";
+                document.getElementById('role-consultant-radio').checked = true;
+                badge.className = "hidden sm:flex px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 items-center gap-1.5";
                 badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> Consultor TI`;
                 authPerm.textContent = "Solo Consulta de Documentos";
-
                 lockBanner.classList.remove('hidden');
                 formContainer.classList.add('opacity-50', 'pointer-events-none');
             }
-
             applyFilters();
+        }
+
+        function updateDashboardStats() {
+            document.getElementById('stat-total').textContent = documents.length;
+            document.getElementById('stat-published').textContent = documents.filter(d => d.status === 'Publicado').length;
+            document.getElementById('stat-review').textContent = documents.filter(d => d.status === 'En Revisión').length;
+            document.getElementById('stat-versions').textContent = versionHistory.length;
+
+            const countCat = cat => documents.filter(d => d.category === cat).length;
+            const label = n => n === 1 ? '1 Guía' : `${n} Guías`;
+            document.getElementById('cat-count-soporte').textContent = label(countCat('Soporte Técnico'));
+            document.getElementById('cat-count-redes').textContent = label(countCat('Redes'));
+            document.getElementById('cat-count-infra').textContent = label(countCat('Infraestructura'));
+            document.getElementById('cat-count-seguridad').textContent = label(countCat('Seguridad'));
+        }
+
+        function openCreateForm() {
+            document.getElementById('add-doc-form').reset();
+            document.getElementById('doc-edit-id').value = '';
+            document.getElementById('form-heading').textContent = 'Registrar Nuevo Documento';
+            document.getElementById('btn-submit-doc').innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Guardar y Publicar';
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
+            document.getElementById('change-note-wrapper').classList.add('hidden');
+            lucide.createIcons();
+            switchTab('documents');
+        }
+
+        function editDoc(id) {
+            const doc = documents.find(d => d.id === id);
+            if (!doc) return;
+            document.getElementById('doc-edit-id').value = doc.id;
+            document.getElementById('doc-title').value = doc.title;
+            document.getElementById('doc-category').value = doc.category;
+            document.getElementById('doc-version').value = doc.version;
+            document.getElementById('doc-status').value = doc.status;
+            document.getElementById('doc-tags').value = doc.tags.join(', ');
+            document.getElementById('doc-content').value = doc.content;
+            document.getElementById('doc-change-note').value = '';
+
+            document.getElementById('form-heading').textContent = 'Editar Documento Existente';
+            document.getElementById('btn-submit-doc').innerHTML = '<i data-lucide="refresh-cw" class="w-4 h-4"></i> Actualizar Documento';
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+            document.getElementById('change-note-wrapper').classList.remove('hidden');
+            lucide.createIcons();
+            switchTab('documents');
         }
 
         function handleFormSubmit(e) {
             e.preventDefault();
             if (currentRole !== 'admin') return;
 
-            const title = document.getElementById('doc-title').value;
+            const editId = document.getElementById('doc-edit-id').value;
+            const title = document.getElementById('doc-title').value.trim();
             const category = document.getElementById('doc-category').value;
-            const version = document.getElementById('doc-version').value || 'v1.0';
+            const version = document.getElementById('doc-version').value.trim() || 'v1.0';
             const status = document.getElementById('doc-status').value;
             const tagsInput = document.getElementById('doc-tags').value;
-            const content = document.getElementById('doc-content').value;
+            const content = document.getElementById('doc-content').value.trim();
+            const changeNote = document.getElementById('doc-change-note').value.trim();
+            const tags = tagsInput ? tagsInput.split(',').map(t => t.trim()).filter(Boolean) : ['TI'];
+            const today = new Date().toISOString().split('T')[0];
+            const author = currentUser ? currentUser.name : 'Admin TI';
 
-            const tags = tagsInput ? tagsInput.split(',').map(t => t.trim()) : ['TI'];
+            if (editId) {
+                const idx = documents.findIndex(d => d.id === Number(editId));
+                if (idx !== -1) {
+                    documents[idx] = { ...documents[idx], title, category, version, status, tags, content, date: today, author };
+                    versionHistory.unshift({
+                        docTitle: title,
+                        version,
+                        date: today,
+                        author,
+                        note: changeNote || 'Actualización de contenido y parámetros técnicos.'
+                    });
+                    showToast('Documento actualizado correctamente');
+                }
+            } else {
+                const newDoc = { id: Date.now(), title, category, version, status, author, date: today, tags, content };
+                documents.unshift(newDoc);
+                versionHistory.unshift({
+                    docTitle: title,
+                    version,
+                    date: today,
+                    author,
+                    note: 'Registro inicial del procedimiento en el repositorio.'
+                });
+                showToast('Documento publicado en TI-Process Hub');
+            }
 
-            const newDoc = {
-                id: documents.length + 1,
-                title,
-                category,
-                version,
-                status,
-                author: currentUser ? currentUser.name : 'Natsumi Zapata Osorio',
-                date: new Date().toISOString().split('T')[0],
-                tags,
-                content
-            };
-
-            documents.unshift(newDoc);
-            
-            document.getElementById('stat-total').textContent = documents.length;
+            saveState();
             renderDocuments(documents);
             renderVersions();
-            
-            document.getElementById('add-doc-form').reset();
-            alert('¡Documento registrado correctamente en el repositorio TI-Process Hub!');
+            openCreateForm();
             switchTab('search');
         }
 
@@ -728,47 +865,46 @@
             grid.innerHTML = '';
 
             if (docsList.length === 0) {
-                grid.innerHTML = `
-                    <div class="col-span-2 p-8 text-center text-gray-500 bg-white rounded-xl border">
-                        No se encontraron manuales que coincidan con el filtro aplicado.
-                    </div>
-                `;
+                grid.innerHTML = `<div class="col-span-2 p-10 text-center text-slate-500 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">No se encontraron manuales con ese filtro.</div>`;
                 return;
             }
 
             docsList.forEach(doc => {
                 const card = document.createElement('div');
-                card.className = "bg-white p-5 rounded-xl border border-gray-200 shadow-sm hover:border-certus-cyan transition flex flex-col justify-between";
-                const tagBadges = doc.tags.map(t => `<span class="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded">${t}</span>`).join(' ');
+                card.className = "bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:border-certus-cyan hover:shadow-md transition-all flex flex-col justify-between";
+                const tagBadges = doc.tags.map(t => `<span class="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-md">${t}</span>`).join(' ');
+                const statusBadge = doc.status === 'Publicado'
+                    ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300';
 
                 card.innerHTML = `
                     <div>
-                        <div class="flex items-center justify-between mb-2">
-                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${
-                                doc.category === 'Redes' ? 'bg-emerald-100 text-emerald-700' :
-                                doc.category === 'Infraestructura' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-certus-blue'
-                            }">
-                                ${doc.category}
-                            </span>
-                            <span class="text-xs font-mono text-gray-400">${doc.version}</span>
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-certus-blue dark:text-sky-300">${doc.category}</span>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusBadge}">${doc.status}</span>
+                                <span class="text-xs font-mono text-slate-400">${doc.version}</span>
+                            </div>
                         </div>
-                        <h4 class="font-bold text-gray-900 text-base mb-1">${doc.title}</h4>
-                        <p class="text-xs text-gray-500 mb-3">Actualizado: ${doc.date} &bull; Autor: ${doc.author}</p>
+                        <h4 class="font-bold text-slate-900 dark:text-white text-base mb-1">${doc.title}</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Actualizado: ${doc.date} &bull; ${doc.author}</p>
                         <div class="flex flex-wrap gap-1 mb-4">${tagBadges}</div>
                     </div>
 
-                    <div class="pt-3 border-t flex items-center justify-between">
-                        <button onclick="selectDocument(${doc.id}); switchTab('viewer')" class="text-xs font-bold text-certus-blue hover:text-certus-navy flex items-center gap-1">
-                            Ver Manual Completo <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                    <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <button onclick="selectDocument(${doc.id}); switchTab('viewer')" class="text-xs font-bold text-certus-blue dark:text-certus-cyan hover:underline flex items-center gap-1">
+                            Ver Manual <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
                         </button>
                         ${currentRole === 'admin' ? `
-                            <button onclick="deleteDoc(${doc.id})" class="text-xs text-red-500 hover:text-red-700">Eliminar</button>
+                            <div class="flex items-center gap-3">
+                                <button onclick="editDoc(${doc.id})" class="text-xs font-semibold text-slate-500 hover:text-certus-blue dark:hover:text-certus-cyan">Editar</button>
+                                <button onclick="deleteDoc(${doc.id})" class="text-xs font-semibold text-red-500 hover:text-red-700">Eliminar</button>
+                            </div>
                         ` : ''}
                     </div>
                 `;
                 grid.appendChild(card);
             });
-
             lucide.createIcons();
         }
 
@@ -778,12 +914,13 @@
             const status = document.getElementById('search-status').value;
 
             const filtered = documents.filter(doc => {
-                const matchKeyword = doc.title.toLowerCase().includes(keyword) || doc.tags.some(t => t.toLowerCase().includes(keyword));
+                const matchKeyword = doc.title.toLowerCase().includes(keyword) ||
+                    doc.author.toLowerCase().includes(keyword) ||
+                    doc.tags.some(t => t.toLowerCase().includes(keyword));
                 const matchCategory = category === 'ALL' || doc.category === category;
                 const matchStatus = status === 'ALL' || doc.status === status;
                 return matchKeyword && matchCategory && matchStatus;
             });
-
             renderDocuments(filtered);
         }
 
@@ -795,13 +932,24 @@
 
         function selectDocument(id) {
             const doc = documents.find(d => d.id === id) || documents[0];
+            if (!doc) return;
             selectedDocId = doc.id;
-
             document.getElementById('view-doc-title').textContent = doc.title;
             document.getElementById('view-doc-category').textContent = doc.category;
             document.getElementById('view-doc-version').textContent = doc.version;
             document.getElementById('view-doc-author').textContent = `Responsable: ${doc.author} (${doc.date})`;
             document.getElementById('view-doc-body').textContent = doc.content;
+
+            const st = document.getElementById('view-doc-status');
+            st.textContent = doc.status;
+            st.className = doc.status === 'Publicado'
+                ? 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700'
+                : 'text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700';
+        }
+
+        function copyDocContent() {
+            const text = document.getElementById('view-doc-body').textContent;
+            navigator.clipboard.writeText(text).then(() => showToast('Contenido copiado al portapapeles', 'info'));
         }
 
         function switchViewerSubTab(type) {
@@ -813,40 +961,48 @@
             if (type === 'doc') {
                 docTab.classList.remove('hidden');
                 flowTab.classList.add('hidden');
-                btnDoc.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-certus-blue text-white shadow";
-                btnFlow.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300";
+                btnDoc.className = "px-3.5 py-2 text-xs font-bold rounded-xl bg-certus-blue text-white shadow-sm";
+                btnFlow.className = "px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300";
             } else {
                 docTab.classList.add('hidden');
                 flowTab.classList.remove('hidden');
-                btnFlow.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-certus-blue text-white shadow";
-                btnDoc.className = "px-3 py-1.5 text-xs font-bold rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300";
+                btnFlow.className = "px-3.5 py-2 text-xs font-bold rounded-xl bg-certus-blue text-white shadow-sm";
+                btnDoc.className = "px-3.5 py-2 text-xs font-bold rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300";
             }
         }
 
         function renderVersions() {
             const tbody = document.getElementById('versions-table-body');
             tbody.innerHTML = '';
-
-            documents.forEach(doc => {
+            versionHistory.forEach(item => {
                 const tr = document.createElement('tr');
-                tr.className = "hover:bg-gray-50";
+                tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800/50 transition";
                 tr.innerHTML = `
-                    <td class="p-3.5 font-bold text-gray-800">${doc.title}</td>
-                    <td class="p-3.5 font-mono text-certus-blue font-bold">${doc.version}</td>
-                    <td class="p-3.5 text-gray-500">${doc.date}</td>
-                    <td class="p-3.5 text-gray-700">${doc.author}</td>
-                    <td class="p-3.5 text-gray-600">Registro y actualización oficial del procedimiento de TI CERTUS.</td>
+                    <td class="p-3.5 font-bold text-slate-800 dark:text-white">${item.docTitle}</td>
+                    <td class="p-3.5 font-mono text-certus-blue dark:text-certus-cyan font-bold">${item.version}</td>
+                    <td class="p-3.5 text-slate-500 dark:text-slate-400">${item.date}</td>
+                    <td class="p-3.5 text-slate-700 dark:text-slate-300">${item.author}</td>
+                    <td class="p-3.5 text-slate-600 dark:text-slate-400">${item.note}</td>
                 `;
                 tbody.appendChild(tr);
             });
         }
 
         function deleteDoc(id) {
-            if (confirm('¿Estás seguro de que deseas eliminar este documento del repositorio?')) {
+            if (confirm('¿Eliminar este documento del repositorio?')) {
                 documents = documents.filter(d => d.id !== id);
-                document.getElementById('stat-total').textContent = documents.length;
+                saveState();
                 applyFilters();
                 renderVersions();
+                showToast('Documento eliminado', 'error');
+            }
+        }
+
+        function resetDemoData() {
+            if (confirm('¿Restaurar los 4 documentos originales de ejemplo?')) {
+                localStorage.removeItem(STORAGE_DOCS_KEY);
+                localStorage.removeItem(STORAGE_HISTORY_KEY);
+                location.reload();
             }
         }
     </script>
