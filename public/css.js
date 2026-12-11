@@ -16,8 +16,8 @@ const googleProvider = new firebase.auth.GoogleAuthProvider();
 const ADMIN_EMAILS = [
     'g.tueros@certus.edu.pe',
     'natsumi.zapata@gmail.com',
-    'marco.vega@gmail.com'
-    // Agrega aquí los correos exactos de Google de los administradores
+    'marco.vega@gmail.com',
+    'maruan.quezada@gmail.com'
 ];
 
 function isAuthorizedAdmin(email) {
@@ -228,10 +228,33 @@ document.addEventListener('DOMContentLoaded', () => {
         if (user) {
             const email = user.email || "";
             const assignedRole = isAuthorizedAdmin(email) ? 'admin' : 'consultant';
-            loginUser(user.displayName || "Usuario CERTUS", email, assignedRole);
+            loginUser(user.displayName || email.split('@')[0].toUpperCase() || "Usuario CERTUS", email, assignedRole);
         }
     });
 });
+
+function loginWithEmailPassword(event) {
+    event.preventDefault();
+    const emailInput = document.getElementById('login-email').value.trim().toLowerCase();
+    const passwordInput = document.getElementById('login-password').value;
+
+    if (!isAuthorizedAdmin(emailInput)) {
+        showToast('Este correo no es Administrador TI. Usa el botón de Google para entrar como Consultor.', 'error');
+        return;
+    }
+
+    auth.signInWithEmailAndPassword(emailInput, passwordInput)
+        .then(res => {
+            const email = res.user.email || emailInput;
+            const name = res.user.displayName || email.split('@')[0].toUpperCase();
+            loginUser(name, email, 'admin');
+            showToast('Sesión iniciada como Administrador TI');
+        })
+        .catch(err => {
+            console.error(err);
+            showToast('Correo o contraseña incorrectos. Verifica que el usuario exista en Firebase Auth.', 'error');
+        });
+}
 
 function loginWithFirebaseGoogle() {
     auth.signInWithPopup(googleProvider)
