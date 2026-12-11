@@ -12,6 +12,19 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 const googleProvider = new firebase.auth.GoogleAuthProvider();
 
+// Lista de correos autorizados como Administrador TI (en minúsculas)
+const ADMIN_EMAILS = [
+    'g.tueros@certus.edu.pe',
+    'natsumi.zapata@gmail.com',
+    'marco.vega@gmail.com'
+    // Agrega aquí los correos exactos de Google de los administradores
+];
+
+function isAuthorizedAdmin(email) {
+    if (!email) return false;
+    return ADMIN_EMAILS.includes(email.trim().toLowerCase());
+}
+
 const STORAGE_DOCS_KEY = 'certus_ti_docs_v3';
 const STORAGE_HISTORY_KEY = 'certus_ti_history_v3';
 
@@ -28,7 +41,7 @@ let versionHistory = JSON.parse(localStorage.getItem(STORAGE_HISTORY_KEY)) || do
 }));
 
 let currentUser = null;
-let currentRole = 'admin';
+let currentRole = 'consultant';
 let selectedDocId = documents[0]?.id || null;
 let onlyFavorites = false;
 let usingFirestore = false;
@@ -52,7 +65,7 @@ async function initFirestoreSync() {
         if (!snap.empty) {
             documents = snap.docs.map(d => d.data());
             refreshAllViews();
-        } else {
+        } else if (currentRole === 'admin') {
             for (const doc of documents) {
                 await db.collection('ti_documents').doc(String(doc.id)).set(doc);
             }
@@ -65,7 +78,7 @@ async function initFirestoreSync() {
                 versionHistory = hsnap.docs.map(d => d.data())
                     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || ((b.ts || 0) - (a.ts || 0)));
                 localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(versionHistory));
-            } else {
+            } else if (currentRole === 'admin') {
                 for (const h of versionHistory) {
                     await db.collection('ti_history').doc(histKey(h)).set(h);
                 }
@@ -212,16 +225,34 @@ document.addEventListener('DOMContentLoaded', () => {
     if (documents.length) selectDocument(documents[0].id);
 
     auth.onAuthStateChanged(user => {
-        if (user) loginUser(user.displayName || "Usuario CERTUS", user.email || "usuario@certus.edu.pe", 'admin');
+        if (user) {
+            const email = user.email || "";
+            const assignedRole = isAuthorizedAdmin(email) ? 'admin' : 'consultant';
+            loginUser(user.displayName || "Usuario CERTUS", email, assignedRole);
+        }
     });
 });
 
 function loginWithFirebaseGoogle() {
     auth.signInWithPopup(googleProvider)
-        .then(res => { loginUser(res.user.displayName, res.user.email, 'admin'); showToast('Sesión iniciada con Google'); })
+        .then(res => {
+            const email = res.user.email || "";
+            const assignedRole = isAuthorizedAdmin(email) ? 'admin' : 'consultant';
+            loginUser(res.user.displayName, email, assignedRole);
+            showToast(
+                assignedRole === 'admin'
+                    ? 'Sesión iniciada como Administrador TI'
+                    : 'Sesión iniciada como Consultor TI (Solo lectura)',
+                'info'
+            );
+        })
         .catch(() => {
             const email = prompt("Ingresa tu correo de Gmail/CERTUS:", "g.tueros@certus.edu.pe");
-            if (email) { loginUser(email.split('@')[0].toUpperCase(), email, 'admin'); showToast('Sesión iniciada en modo local', 'info'); }
+            if (email) {
+                const assignedRole = isAuthorizedAdmin(email) ? 'admin' : 'consultant';
+                loginUser(email.split('@')[0].toUpperCase(), email, assignedRole);
+                showToast('Sesión iniciada en modo local', 'info');
+            }
         });
 }
 
@@ -242,6 +273,18 @@ function loginUser(name, email, role) {
     app.classList.add('flex');
     document.getElementById('auth-user-name').textContent = name;
     document.getElementById('auth-user-email').textContent = email;
+
+    // Bloquear o habilitar la opción de Administrador en la pestaña "Rol"
+    const adminRadio = document.getElementById('role-admin-radio');
+    const adminLabel = adminRadio.closest('label');
+    if (isAuthorizedAdmin(email)) {
+        adminRadio.disabled = false;
+        adminLabel.classList.remove('opacity-50', 'cursor-not-allowed');
+    } else {
+        adminRadio.disabled = true;
+        adminLabel.classList.add('opacity-50', 'cursor-not-allowed');
+    }
+
     setRole(role);
     switchTab('dashboard');
     initFirestoreSync();
@@ -260,6 +303,13 @@ function switchTab(tabId) {
 }
 
 function setRole(role) {
+    // Seguridad extra: impedir que un no-admin active el rol administrador
+    if (role === 'admin' && (!currentUser || !isAuthorizedAdmin(currentUser.email))) {
+        showToast('No tienes permisos de Administrador TI', 'error');
+        document.getElementById('role-consultant-radio').checked = true;
+        role = 'consultant';
+    }
+
     currentRole = role;
     const badge = document.getElementById('role-badge');
     const authPerm = document.getElementById('auth-perm-text');
@@ -310,6 +360,7 @@ function openCreateForm() {
 }
 
 function editDoc(id) {
+    if (currentRole !== 'admin') return;
     const doc = documents.find(d => d.id === id);
     if (!doc) return;
     document.getElementById('doc-edit-id').value = doc.id;
@@ -496,6 +547,10 @@ function exportBackupJSON() {
 }
 
 function importBackupJSON(event) {
+    if (currentRole !== 'admin') {
+        showToast('Solo los administradores pueden importar respaldos', 'error');
+        return;
+    }
     const file = event.target.files[0];
     if (!file) return;
     const reader = new FileReader();
@@ -543,6 +598,7 @@ function renderVersions() {
 }
 
 function deleteDoc(id) {
+    if (currentRole !== 'admin') return;
     if (confirm('¿Eliminar este documento del repositorio?')) {
         documents = documents.filter(d => d.id !== id);
         saveState(null, id);
