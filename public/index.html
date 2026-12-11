@@ -585,7 +585,10 @@
         let usingFirestore = false;
         let catChart = null;
         let statusChart = null;
-
+        
+        function histKey(e) {
+        return `${e.docTitle}_${e.version}_${e.date}_${e.ts || ''}`.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 150);
+        }
         // Intentar sincronizar con Cloud Firestore (fallback silencioso a localStorage)
         async function initFirestoreSync() {
             try {
@@ -604,18 +607,35 @@
                         await db.collection('ti_documents').doc(String(doc.id)).set(doc);
                     }
                 }
+
+                // --- Historial en la nube ---
+                try {
+                    const hsnap = await db.collection('ti_history').get();
+                    if (!hsnap.empty) {
+                        versionHistory = hsnap.docs.map(d => d.data())
+                            .sort((a, b) => (b.date || '').localeCompare(a.date || '') || ((b.ts || 0) - (a.ts || 0)));
+                        localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(versionHistory));
+                    } else {
+                        for (const h of versionHistory) {
+                            await db.collection('ti_history').doc(histKey(h)).set(h);
+                        }
+                    }
+                    refreshAllViews();
+                } catch (e) { console.warn('Historial no sincronizado:', e); }
+
             } catch (e) {
                 usingFirestore = false;
             }
         }
 
-        async function saveState(changedDoc = null, deletedId = null) {
+        async function saveState(changedDoc = null, deletedId = null, historyEntry = null) {
             localStorage.setItem(STORAGE_DOCS_KEY, JSON.stringify(documents));
             localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(versionHistory));
             if (usingFirestore) {
                 try {
                     if (changedDoc) await db.collection('ti_documents').doc(String(changedDoc.id)).set(changedDoc);
                     if (deletedId) await db.collection('ti_documents').doc(String(deletedId)).delete();
+                    if (historyEntry) await db.collection('ti_history').doc(histKey(historyEntry)).set(historyEntry);
                 } catch (e) { console.warn('Error sincronizando Firestore:', e); }
             }
             refreshAllViews();
@@ -754,7 +774,7 @@
                     if (email) { loginUser(email.split('@')[0].toUpperCase(), email, 'admin'); showToast('Sesión iniciada en modo local', 'info'); }
                 });
         }
-
+        
         function logoutFirebase() {
             auth.signOut().finally(() => {
                 document.getElementById('app-content').classList.add('hidden');
@@ -873,7 +893,7 @@
             const today = new Date().toISOString().split('T')[0];
             const author = currentUser ? currentUser.name : 'Admin TI';
 
-            let savedDoc;
+            let savedDoc, historyEntry = null;
             if (editId) {
                 const idx = documents.findIndex(d => d.id === Number(editId));
                 if (idx !== -1) {
