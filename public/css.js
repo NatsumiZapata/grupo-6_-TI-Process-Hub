@@ -52,7 +52,6 @@ function histKey(e) {
     return `${e.docTitle}_${e.version}_${e.date}_${e.ts || ''}`.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 150);
 }
 
-// Intentar sincronizar con Cloud Firestore (fallback silencioso a localStorage)
 async function initFirestoreSync() {
     try {
         const snap = await db.collection('ti_documents').get();
@@ -71,7 +70,6 @@ async function initFirestoreSync() {
             }
         }
 
-        // --- Historial en la nube ---
         try {
             const hsnap = await db.collection('ti_history').get();
             if (!hsnap.empty) {
@@ -121,7 +119,6 @@ function showToast(message, type = 'success') {
     setTimeout(() => toast.remove(), 3000);
 }
 
-// Atajo Ctrl + K
 document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -297,7 +294,6 @@ function loginUser(name, email, role) {
     document.getElementById('auth-user-name').textContent = name;
     document.getElementById('auth-user-email').textContent = email;
 
-    // Bloquear o habilitar la opción de Administrador en la pestaña "Rol"
     const adminRadio = document.getElementById('role-admin-radio');
     const adminLabel = adminRadio.closest('label');
     if (isAuthorizedAdmin(email)) {
@@ -326,7 +322,6 @@ function switchTab(tabId) {
 }
 
 function setRole(role) {
-    // Seguridad extra: impedir que un no-admin active el rol administrador
     if (role === 'admin' && (!currentUser || !isAuthorizedAdmin(currentUser.email))) {
         showToast('No tienes permisos de Administrador TI', 'error');
         document.getElementById('role-consultant-radio').checked = true;
